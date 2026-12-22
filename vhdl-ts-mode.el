@@ -1430,25 +1430,27 @@ If block is an instance, also align parameters and ports."
         (start (make-marker))
         (end (make-marker))
         type name)
-    (unless node
-      (user-error "Not inside a block"))
-    (save-excursion
-      (set-marker start (treesit-node-start node))
-      (set-marker end (treesit-node-end node))
-      (setq type (treesit-node-type node))
-      (setq name (vhdl-ts--node-identifier-name node))
-      (indent-region start end)
-      ;; Refresh outdated node after `indent-region'
-      (goto-char start)
-      (skip-chars-forward " \t")
-      (setq node (vhdl-ts-block-at-point))
-      (set-marker start (treesit-node-start node))
-      (set-marker end (treesit-node-end node))
-      (vhdl-align-region start end)
-      (when (and vhdl-ts-beautify-align-ports-and-params
-                 (string-match vhdl-ts-instance-re type))
-        (vhdl-ts-beautify--align-params-ports-nap)))
-    (message "%s : %s" type name)))
+    (catch 'abort
+      (unless node
+        (message "Not inside a block")
+        (throw 'abort nil))
+      (save-excursion
+        (set-marker start (treesit-node-start node))
+        (set-marker end (treesit-node-end node))
+        (setq type (treesit-node-type node))
+        (setq name (vhdl-ts--node-identifier-name node))
+        (indent-region start end)
+        ;; Refresh outdated node after `indent-region'
+        (goto-char start)
+        (skip-chars-forward " \t")
+        (setq node (vhdl-ts-block-at-point))
+        (set-marker start (treesit-node-start node))
+        (set-marker end (treesit-node-end node))
+        (vhdl-align-region start end)
+        (when (and vhdl-ts-beautify-align-ports-and-params
+                   (string-match vhdl-ts-instance-re type))
+          (vhdl-ts-beautify--align-params-ports-nap)))
+      (message "%s : %s" type name))))
 
 (defun vhdl-ts-beautify-buffer ()
   "Beautify current buffer:
@@ -1464,7 +1466,7 @@ If block is an instance, also align parameters and ports."
     (when vhdl-ts-beautify-align-ports-and-params
       (save-excursion
         (goto-char (point-min))
-        (while (setq node (treesit-search-forward (vhdl-ts--node-at-point) vhdl-ts-instance-re))
+        (while (setq node (treesit-search-forward-goto (vhdl-ts--node-at-point) vhdl-ts-instance-re))
           (goto-char (treesit-node-start node))
           (vhdl-ts-beautify--align-params-ports-nap)
           (setq node (treesit-search-forward (vhdl-ts--node-at-point) vhdl-ts-instance-re))
